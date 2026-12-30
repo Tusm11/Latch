@@ -1,0 +1,19 @@
+# Build artifacts
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.lib
+*.dll
+*.exp
+
+# User-specific runtime data
+latch_calibration.cfg
+latch_layout.cfg
+
+# Editor / OS
+.vs/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store
