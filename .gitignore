@@ -7,9 +7,14 @@
 *.dll
 *.exp
 
-# User-specific runtime data
+# Runtime state (user-specific, written by latch.exe / latch-settings.exe)
 latch_calibration.cfg
 latch_layout.cfg
+latch_enabled.cfg
+latch_heartbeat.cfg
+latch_calib_state.cfg
+latch_calibrate.trigger
+latch.log
 
 # Editor / OS
 .vs/
