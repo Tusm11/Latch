@@ -36,18 +36,37 @@ After install:
 2. Tap one of the 9 cells on your trackpad.
 3. The action for that cell fires.
 
+That's the whole app. The 9 cells are equal thirds of your
+trackpad, so top-left is literally the top-left third, center is the
+middle third, and so on.
+
 Open the settings window from the tray to remap any cell. Each cell
 can be set to a preset (media/volume/brightness/task view/etc) or to
 a custom keyboard shortcut you capture by pressing the keys yourself.
 
-If calibration feels off (edge cells not firing), click "Re-calibrate"
-in the settings window and touch each corner of your trackpad.
+## Zone layout
+
+Latch divides your trackpad into 9 equal cells using bounds
+reported by your touchpad's HID descriptor (same bounds Windows
+uses for the cursor). This works on any trackpad size with no
+setup -- the badge in Settings says "Ready (auto)" when running on
+HID bounds.
+
+If your touchpad's physical edges don't register taps (some
+touchpads have a few mm of dead zone around the perimeter), click
+**Fine-tune (optional)** in Settings and touch each of the 4
+corners of your trackpad. The badge will switch to "Fine-tuned"
+once a file is saved.
+
+Fine-tuning is only ever needed if the default bounds feel off --
+most people never have to touch it.
 
 ## Launching Latch
 
 - **First install**: the installer opens Latch Settings once so you
-  can calibrate and configure your bindings. The core also starts in
-  the system tray.
+  can see what you got and configure your bindings. The core also
+  starts in the system tray and starts working immediately -- no
+  setup needed.
 - **After that**: clicking **Latch** in the Start Menu starts the
   core silently into the tray -- no window pops up. Look for the
   Latch icon in your tray (bottom-right, may be hidden under the `^`
@@ -105,17 +124,18 @@ Latch\
 ```
 
 The core and the settings window don't talk to each other directly.
-They share a few cfg files in the install folder:
+They share a few cfg files under `%APPDATA%\Latch\`:
 
 - `latch_layout.cfg`      -- cell -> action mapping
-- `latch_calibration.cfg` -- 4-corner bounds
+- `latch_calibration.cfg` -- optional 4-corner bounds (present only
+                             if the user ran fine-tune; otherwise the
+                             core falls back to HID logical bounds)
 - `latch_enabled.cfg`     -- "1" or "0"
 - `latch_heartbeat.cfg`   -- touched every second by the core so the
                              UI can tell the core is running
-- `latch_calib_state.cfg` -- live calibration step for the UI overlay
+- `latch_calib_state.cfg` -- live fine-tune step for the UI overlay
 - `latch_calibrate.trigger` -- UI writes this to ask the core to
-                               re-calibrate; core deletes it on
-                               pickup
+                               re-tune; core deletes it on pickup
 
 The core watches these files and reloads live.
 

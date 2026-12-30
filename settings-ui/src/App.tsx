@@ -118,9 +118,9 @@ export function App() {
     try {
       const c = await bridge.current.startCalibration((s) => setCalibStep(s));
       setCalib(c);
-      flashStatus('saved', 'Calibration updated');
+      flashStatus('saved', 'Fine-tuning updated');
     } catch (e) {
-      flashStatus('error', `Calibration failed: ${(e as Error).message}`);
+      flashStatus('error', `Fine-tuning failed: ${(e as Error).message}`);
     } finally {
       setTimeout(() => setCalibStep(null), 500);
     }
@@ -239,13 +239,13 @@ function CalibrationRow({
       <div className="calib-left">
         <span className="calib-label">Trackpad</span>
         {known ? (
-          <span className="badge good">Calibrated</span>
+          <span className="badge good">Fine-tuned</span>
         ) : (
-          <span className="badge warn">Not calibrated</span>
+          <span className="badge good">Ready (auto)</span>
         )}
       </div>
       <button className="primary small" onClick={onRecalibrate} disabled={busy}>
-        {known ? 'Re-calibrate' : 'Calibrate now'}
+        {known ? 'Re-tune' : 'Fine-tune (optional)'}
       </button>
     </div>
   );
@@ -523,7 +523,7 @@ function CalibrationOverlay({ step }: { step: CalibrationStep }) {
         ) : starting ? (
           <>
             <div style={{ fontSize: 28, color: 'var(--accent)', margin: '8px 0 16px' }}>•••</div>
-            <h2 style={{ margin: '14px 0 6px' }}>Preparing calibration</h2>
+            <h2 style={{ margin: '14px 0 6px' }}>Preparing fine-tune</h2>
             <p className="muted" style={{ marginTop: 0 }}>
               Waiting for the Latch core to begin...
             </p>

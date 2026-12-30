@@ -354,14 +354,11 @@ static void on_touch(const LatchContact *cs, int n, int reported, void *user)
     /* Already fired for this press; ignore drag / continued contact. */
     if (g_press_live) return;
 
-    /* Fresh touch-down: lock in the cell under the finger right now. */
-    LatchPhysical phys = latch_input_physical();
-    LatchGridCell gc = latch_grid_classify_mm(t->x, t->y,
-                                              g_bounds.min_x, g_bounds.max_x,
-                                              g_bounds.min_y, g_bounds.max_y,
-                                              phys.mm_per_unit_x,
-                                              phys.mm_per_unit_y,
-                                              20.0f);
+    /* Fresh touch-down: lock in the cell under the finger right now.
+       Equal thirds of the HID bounds -- works on any trackpad size. */
+    LatchGridCell gc = latch_grid_classify(t->x, t->y,
+                                           g_bounds.min_x, g_bounds.max_x,
+                                           g_bounds.min_y, g_bounds.max_y);
     if (gc < 0 || gc > 8) return;
     g_press_live = 1;
 
@@ -480,6 +477,22 @@ int main(void)
         latch_input_shutdown(); return 1;
     }
 
+    /* Fall back to the touchpad's own HID logical bounds when the user
+       hasn't explicitly fine-tuned yet. These are what Windows itself
+       uses for the cursor -- they're accurate, no user interaction
+       required, and they work out of the box on first install. */
+    if (!g_bounds.known) {
+        LatchBounds hid = latch_input_logical_bounds();
+        if (hid.max_x > hid.min_x && hid.max_y > hid.min_y) {
+            g_bounds = hid;
+            g_bounds.known = 1;
+            printf("[bounds] using HID logical bounds (no fine-tune needed): "
+                   "x:%d..%d y:%d..%d\n",
+                   g_bounds.min_x, g_bounds.max_x,
+                   g_bounds.min_y, g_bounds.max_y);
+        }
+    }
+
     /* Start the config watcher. */
     g_watcher_thread = CreateThread(NULL, 0, layout_watcher, NULL, 0, NULL);
 
@@ -497,7 +510,7 @@ int main(void)
                g_bounds.min_x, g_bounds.max_x,
                g_bounds.min_y, g_bounds.max_y);
     } else {
-        printf("No calibration. Hold F5+Right Ctrl to calibrate.\n");
+        printf("No bounds available (HID descriptor missing physical info).\n");
     }
     printf("Hold Right Ctrl, tap a grid cell. Ctrl+C to quit.\n");
     fflush(stdout);

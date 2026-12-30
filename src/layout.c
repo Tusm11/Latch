@@ -66,6 +66,9 @@ int latch_layout_load_file(const char *path, LatchLayoutConfig *out)
         char *lhs = trim(s);
         char *rhs = trim(eq + 1);
 
+        /* zone_mode lines from older versions are ignored silently. */
+        if (_stricmp(lhs, "zone_mode") == 0) continue;
+
         int ci = cell_index_for(lhs);
         if (ci < 0) continue;
 
