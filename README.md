@@ -1,25 +1,19 @@
 # Latch
 
+This is a simple windows app I made for devs, professionals or even regular people who want to get more productivity from laptop by using the gestures and haptics of your laptop's trackpad/touchpad.
+
 Hold Right Ctrl, tap your Precision Touchpad, fire a shortcut.
 
-Latch turns the empty space on your laptop trackpad into 9 cells
-(top-left, top, top-right, left, center, right, bottom-left, bottom,
-bottom-right). While Right Ctrl is held the cursor freezes and tapping
-a cell fires whatever you bound to it -- Play/Pause, Volume +, Mute,
-Task View, Copy, or any custom keyboard shortcut like Ctrl+Shift+S.
-Release Right Ctrl and the trackpad is back to normal.
+Latch turns the empty space on your laptop trackpad into 9 cells (top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right). While Right Ctrl is held the cursor freezes and tapping a cell fires whatever you bound to it -- Play/Pause, Volume +, Mute, Task View, Copy, or any custom keyboard shortcut like Ctrl+Shift+S. Release Right Ctrl and the trackpad is back to normal.
 
-This is a free Windows-only tool, loosely inspired by ZincWolf
-Trackpad (which is macOS-only and paid). The settings UI is loosely
-inspired by MSI Afterburner.
+This is a free Windows-only tool. It is loosely inspired by ZincWolf Trackpad (which is macOS-only and paid). The settings UI is loosely inspired by MSI Afterburner.
 
 ## Install
 
 Grab the latest `LatchSetup.exe` from the
 [Releases](https://github.com/Tusm11/Latch/releases) page and run it.
 
-Windows SmartScreen will probably warn you the first time since the
-exe isn't code-signed. Click "More info" then "Run anyway".
+Windows SmartScreen will probably warn you the first time since the exe isn't code-signed. Click "More info" then "Run anyway".
 
 After install:
 - Latch runs in your system tray (look under the `^` arrow if you
@@ -32,12 +26,9 @@ After install:
 ## Requirements
 
 - Windows 10 or 11
-- A **Precision Touchpad** (Settings -> Bluetooth & devices ->
-  Touchpad -- if the page says "Your PC has a precision touchpad",
-  you're fine). Non-Precision touchpads do not expose per-finger data
-  via HID, so Latch cannot read them.
-- Microsoft Edge WebView2 Runtime (comes pre-installed on Windows 10+,
-  used by the settings window).
+- A **Precision Touchpad** (Settings -> Bluetooth & devices -> Touchpad -- if the page says "Your PC has a precision touchpad", you're fine). 
+  Non-Precision touchpads do not expose per-finger data via HID, so Latch cannot read them.
+- Microsoft Edge WebView2 Runtime (comes pre-installed on Windows 10+, used by the settings window).
 
 ## Use
 
@@ -85,8 +76,7 @@ Produces `LatchSetup.exe` next to the .iss file.
 
 ```
 Latch\
-  src\                core: raw HID input, modifier hooks, zones,
-                      calibration, actions, layout parser, tray icon
+  src\                core: raw HID input, modifier hooks, zones, calibration, actions, layout parser, tray icon
   settings-ui\        React + TypeScript settings panel (Vite)
   settings-host\      C++ WebView2 window hosting settings-ui\dist\
   installer\          Inno Setup script + docs
@@ -112,10 +102,8 @@ The core watches these files and reloads live.
 
 ## Known issues
 
-- **Brightness won't work on all laptops.** The WMI brightness class
-  isn't exposed by every display driver, especially on some
-  hybrid-GPU setups. If BL / BR don't do anything for you, rebind
-  them to custom shortcuts matching your laptop's Fn+brightness keys.
+- **Brightness won't work on all laptops.** The WMI brightness class isn't exposed by every display driver, especially on some
+  hybrid-GPU setups. If BL / BR don't do anything for you, rebind them to custom shortcuts matching your laptop's Fn+brightness keys.
 - **Not signed.** SmartScreen will warn on first install until the
   binary earns enough reputation.
 - **Precision Touchpad only.** Legacy Synaptics / Elan touchpads
