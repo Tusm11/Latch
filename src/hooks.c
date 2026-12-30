@@ -4,6 +4,12 @@
 
 #include "hooks.h"
 
+/* Must match actions.c LATCH_INJECT_MAGIC. SendInput events we generate
+   ourselves carry this value in dwExtraInfo so the hook can skip them
+   -- otherwise re-pressing the latch key after a combo would look like
+   a fresh user press. */
+#define LATCH_INJECT_MAGIC 0x4C415443
+
 static HHOOK              g_kbd   = NULL;
 static HHOOK              g_mouse = NULL;
 static UINT               g_vk    = 0;
@@ -16,6 +22,12 @@ static LRESULT CALLBACK kbd_proc(int nCode, WPARAM wParam, LPARAM lParam)
 {
     if (nCode == HC_ACTION) {
         KBDLLHOOKSTRUCT *k = (KBDLLHOOKSTRUCT *)lParam;
+        /* Skip events we injected ourselves (combo-send scaffolding).
+           They pass through to Windows unchanged but don't change our
+           latch state. */
+        if (k->dwExtraInfo == LATCH_INJECT_MAGIC) {
+            return CallNextHookEx(g_kbd, nCode, wParam, lParam);
+        }
         if (k->vkCode == g_vk) {
             if (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN) {
                 if (InterlockedExchange(&g_held, 1) == 0 && g_cb) {
