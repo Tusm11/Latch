@@ -22,6 +22,7 @@
 #include <vector>
 #include <algorithm>
 #include <sys/stat.h>
+#include <shlobj.h>
 #include <ctime>
 
 #pragma comment(lib, "shlwapi.lib")
@@ -309,7 +310,20 @@ static std::string cb_set_enabled(const std::string& req) {
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     g_exe_dir  = exe_dir();
-    g_core_dir = path_join(g_exe_dir, "..\\src");
+
+    /* All cfg files Latch writes at runtime live under
+       %APPDATA%\Latch\, so the app works whether it's installed
+       to Program Files (read-only for users) or run from a dev tree.
+       Fall back to the exe dir if the folder lookup fails. */
+    {
+        char base[MAX_PATH] = "";
+        if (SHGetFolderPathA(NULL, CSIDL_APPDATA, NULL, 0, base) == S_OK) {
+            g_core_dir = std::string(base) + "\\Latch";
+            CreateDirectoryA(g_core_dir.c_str(), nullptr);
+        } else {
+            g_core_dir = g_exe_dir;
+        }
+    }
 
     /* WebView2 by default blocks file:// pages from loading sibling
        file:// resources (CORS). Our Vite bundle is index.html plus

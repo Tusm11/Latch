@@ -21,17 +21,45 @@
 #include <stdio.h>
 #include <sys/stat.h>
 #include <shellapi.h>
+#include <shlobj.h>
 #include <shlwapi.h>
 #include <time.h>
 
 #define LATCH_VK     VK_RCONTROL
-#define CALIB_FILE   "latch_calibration.cfg"
-#define LAYOUT_FILE    "latch_layout.cfg"
-#define TRIGGER_FILE   "latch_calibrate.trigger"
-#define ENABLED_FILE   "latch_enabled.cfg"
-#define CALIBSTATE_FILE "latch_calib_state.cfg"
-#define HEARTBEAT_FILE  "latch_heartbeat.cfg"
 #define WATCH_MS     500
+
+/* All user state goes under %APPDATA%\\Latch\\ (writable) so Latch
+   works regardless of install location or permissions. These globals
+   are filled by build_user_paths() at the top of main(). */
+static char g_appdata_dir[MAX_PATH];
+static char LAYOUT_FILE[MAX_PATH];
+static char CALIB_FILE[MAX_PATH];
+static char ENABLED_FILE[MAX_PATH];
+static char HEARTBEAT_FILE[MAX_PATH];
+static char CALIBSTATE_FILE[MAX_PATH];
+static char TRIGGER_FILE[MAX_PATH];
+static char LOG_FILE[MAX_PATH];
+
+static void build_user_paths(void)
+{
+    char base[MAX_PATH] = "";
+    if (SHGetFolderPathA(NULL, CSIDL_APPDATA, NULL, 0, base) == S_OK) {
+        size_t n = strlen(base);
+        _snprintf_s(base + n, MAX_PATH - n, _TRUNCATE, "\\Latch");
+        CreateDirectoryA(base, NULL);
+    } else {
+        GetModuleFileNameA(NULL, base, MAX_PATH);
+        PathRemoveFileSpecA(base);
+    }
+    strcpy_s(g_appdata_dir, MAX_PATH, base);
+    _snprintf_s(LAYOUT_FILE,     MAX_PATH, _TRUNCATE, "%s\\latch_layout.cfg",      base);
+    _snprintf_s(CALIB_FILE,      MAX_PATH, _TRUNCATE, "%s\\latch_calibration.cfg", base);
+    _snprintf_s(ENABLED_FILE,    MAX_PATH, _TRUNCATE, "%s\\latch_enabled.cfg",     base);
+    _snprintf_s(HEARTBEAT_FILE,  MAX_PATH, _TRUNCATE, "%s\\latch_heartbeat.cfg",   base);
+    _snprintf_s(CALIBSTATE_FILE, MAX_PATH, _TRUNCATE, "%s\\latch_calib_state.cfg", base);
+    _snprintf_s(TRIGGER_FILE,    MAX_PATH, _TRUNCATE, "%s\\latch_calibrate.trigger", base);
+    _snprintf_s(LOG_FILE,        MAX_PATH, _TRUNCATE, "%s\\latch.log",             base);
+}
 
 
 /* ---------- tray icon ---------- */
@@ -385,24 +413,13 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg,
 
 int main(void)
 {
-    /* Anchor the current working directory to the exe's folder so that
-       config files (latch_layout.cfg, latch_calibration.cfg, latch.log,
-       etc.) are always read and written next to latch.exe, no matter
-       which launcher started us (Start Menu, installer post-install,
-       Task Scheduler, etc.). */
-    {
-        wchar_t exedir[MAX_PATH];
-        if (GetModuleFileNameW(NULL, exedir, MAX_PATH) > 0) {
-            PathRemoveFileSpecW(exedir);
-            SetCurrentDirectoryW(exedir);
-        }
-    }
+    /* Build %APPDATA%\Latch\* paths and ensure the folder exists.
+       These paths are used for every cfg / log / trigger file. */
+    build_user_paths();
 
     /* Single-instance check. If another latch.exe is already running
        (likely from Start Menu / auto-start), just open the settings
-       window for the user and exit. This makes "click Latch in Start
-       Menu" always do something visible instead of silently spawning
-       a duplicate tray icon. */
+       window for the user and exit. */
     HANDLE instance_mutex = CreateMutexW(NULL, FALSE, L"LatchSingleInstance_v1");
     if (instance_mutex && GetLastError() == ERROR_ALREADY_EXISTS) {
         launch_settings(NULL);
@@ -410,11 +427,11 @@ int main(void)
         return 0;
     }
 
-    /* Windowless build: redirect stdout/stderr to a log file so debug
-       prints are still captured. */
+    /* Redirect stdout/stderr to the log file in %APPDATA%\Latch\ so
+       we have output even though we're a windowless app. */
     FILE *lf = NULL;
-    (void)freopen_s(&lf, "latch.log", "a", stdout);
-    (void)freopen_s(&lf, "latch.log", "a", stderr);
+    (void)freopen_s(&lf, LOG_FILE, "a", stdout);
+    (void)freopen_s(&lf, LOG_FILE, "a", stderr);
     printf("\n--- latch started at %lld ---\n", (long long)time(NULL));
     fflush(stdout);
 
