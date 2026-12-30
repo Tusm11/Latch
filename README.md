@@ -43,6 +43,25 @@ a custom keyboard shortcut you capture by pressing the keys yourself.
 If calibration feels off (edge cells not firing), click "Re-calibrate"
 in the settings window and touch each corner of your trackpad.
 
+## Launching Latch
+
+- **First install**: the installer opens Latch Settings once so you
+  can calibrate and configure your bindings. The core also starts in
+  the system tray.
+- **After that**: clicking **Latch** in the Start Menu starts the
+  core silently into the tray -- no window pops up. Look for the
+  Latch icon in your tray (bottom-right, may be hidden under the `^`
+  arrow).
+- **To open settings again**: click **Latch Settings** in the Start
+  Menu, or right-click the tray icon -> **Open Settings**.
+- **To quit**: right-click the tray icon -> **Quit**. Closing the
+  Settings window alone does *not* stop the core -- it keeps running
+  in the tray so your shortcuts stay active.
+
+This is intentional: Latch is a background utility (like PowerToys
+or Flow Launcher), so launching it doesn't shove a window in your
+face every time.
+
 ## Build from source
 
 Requires:
@@ -108,6 +127,18 @@ The core watches these files and reloads live.
   binary earns enough reputation.
 - **Precision Touchpad only.** Legacy Synaptics / Elan touchpads
   without the Windows Precision driver are not supported.
+- **Chord shortcuts (like `Ctrl+K Ctrl+S` in VS Code).** Latch's shortcut parser doesn't officially support chord sequences (where
+  you press one combo, release, then press another). It presses every
+  captured key down at once and releases in reverse. Apps with
+  lenient chord detection (VS Code is one) accept the
+  all-down-together sequence as equivalent to the real chord, so
+  capturing `Ctrl + K + Ctrl + S` into a cell happens to work there.
+  Your mileage will vary per app -- if a chord doesn't fire in some
+  editor, blame the parser, not the shortcut. Real chord support is
+  on the list for later.
+- **Windows-reserved combos.** `Ctrl+Alt+Del`, `Win+L` and a few
+  others are handled by Windows at a lower level than `SendInput`,
+  so Latch can't fire them.
 
 ## License
 

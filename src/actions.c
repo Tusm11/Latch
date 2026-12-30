@@ -205,3 +205,81 @@ void latch_action_fire(LatchActionId a)
         default: break;
     }
 }
+
+
+/* --- custom keyboard shortcut firing --- */
+
+#include <ctype.h>
+
+static WORD vk_from_name(const char *name)
+{
+    if (!name || !*name) return 0;
+    if (!_stricmp(name, "ctrl"))      return VK_LCONTROL;
+    if (!_stricmp(name, "alt"))       return VK_LMENU;
+    if (!_stricmp(name, "shift"))     return VK_LSHIFT;
+    if (!_stricmp(name, "win"))       return VK_LWIN;
+    if (!_stricmp(name, "space"))     return VK_SPACE;
+    if (!_stricmp(name, "tab"))       return VK_TAB;
+    if (!_stricmp(name, "enter"))     return VK_RETURN;
+    if (!_stricmp(name, "esc"))       return VK_ESCAPE;
+    if (!_stricmp(name, "backspace")) return VK_BACK;
+    if (!_stricmp(name, "delete"))    return VK_DELETE;
+    if (!_stricmp(name, "up"))        return VK_UP;
+    if (!_stricmp(name, "down"))      return VK_DOWN;
+    if (!_stricmp(name, "left"))      return VK_LEFT;
+    if (!_stricmp(name, "right"))     return VK_RIGHT;
+    if (!_stricmp(name, "home"))      return VK_HOME;
+    if (!_stricmp(name, "end"))       return VK_END;
+    if (!_stricmp(name, "pgup"))      return VK_PRIOR;
+    if (!_stricmp(name, "pgdn"))      return VK_NEXT;
+
+    /* F1 .. F24 */
+    if ((name[0] == 'f' || name[0] == 'F') && name[1]) {
+        int n = atoi(name + 1);
+        if (n >= 1 && n <= 24) return (WORD)(VK_F1 + (n - 1));
+    }
+
+    /* Single character: letter or digit. */
+    if (strlen(name) == 1) {
+        char c = (char)toupper((unsigned char)name[0]);
+        if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) return (WORD)c;
+    }
+    return 0;
+}
+
+void latch_action_fire_shortcut(const char *spec)
+{
+    if (!spec || !*spec) return;
+
+    /* Parse "ctrl+shift+s" into tokens. */
+    char buf[128];
+    strncpy_s(buf, sizeof(buf), spec, _TRUNCATE);
+
+    char  *parts[8] = { 0 };
+    int    n_parts = 0;
+    char  *ctx = NULL;
+    char  *tok = strtok_s(buf, "+", &ctx);
+    while (tok && n_parts < 8) {
+        parts[n_parts++] = tok;
+        tok = strtok_s(NULL, "+", &ctx);
+    }
+    if (n_parts == 0) return;
+
+    WORD vks[8];
+    for (int i = 0; i < n_parts; ++i) {
+        vks[i] = vk_from_name(parts[i]);
+        if (vks[i] == 0) return;   /* unknown key -> abort */
+    }
+
+    /* Last token is the "main" key, everything before is modifiers.
+       Build mod-down ... main-down ... main-up ... mod-up (reversed). */
+    int main_idx = n_parts - 1;
+    INPUT events[16];
+    int   k = 0;
+    for (int i = 0; i < main_idx; ++i)       mk(&events[k++], vks[i], 0);
+    mk(&events[k++], vks[main_idx], 0);
+    mk(&events[k++], vks[main_idx], KEYEVENTF_KEYUP);
+    for (int i = main_idx - 1; i >= 0; --i)  mk(&events[k++], vks[i], KEYEVENTF_KEYUP);
+
+    send_clean(events, k);
+}

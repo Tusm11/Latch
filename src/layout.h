@@ -25,7 +25,9 @@
 #include "actions.h"
 
 typedef struct {
-    LatchActionId cells[9];  /* indexed by LatchGridCell (TL=0 .. BR=8) */
+    LatchActionId cells[9];        /* indexed by LatchGridCell (TL=0 .. BR=8) */
+    char custom_keys[9][64];       /* if cells[i] == LATCH_ACTION_CUSTOM_SHORTCUT,
+                                      this holds "ctrl+shift+s" style spec. */
 } LatchLayoutConfig;
 
 LatchLayoutConfig latch_layout_defaults(void);

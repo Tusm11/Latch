@@ -5,6 +5,8 @@
 #include "input.h"
 
 #include <hidsdi.h>
+#include <stdio.h>
+#include <math.h>
 #include <stdlib.h>
 
 #define TOUCHPAD_USAGE_PAGE  0x0D
@@ -19,6 +21,8 @@
 
 #define MAX_DEVICES 8
 
+static float mm_per_logical_unit(const HIDP_VALUE_CAPS *cap);
+
 typedef struct {
     HANDLE                hDevice;
     PHIDP_PREPARSED_DATA  ppd;
@@ -31,6 +35,7 @@ static LatchInputCallback g_cb           = NULL;
 static void              *g_user         = NULL;
 static LatchBounds        g_logical      = { 0, 0, 0, 0, 0 };
 static LatchBounds        g_observed     = { 0, 0, 0, 0, 0 };
+static LatchPhysical      g_physical     = { 0.0f, 0.0f, 0 };
 
 static void learn_logical_bounds(DeviceInfo *d)
 {
@@ -54,10 +59,14 @@ static void learn_logical_bounds(DeviceInfo *d)
         if (u == USAGE_X && !have_x) {
             g_logical.min_x = (int)caps[i].LogicalMin;
             g_logical.max_x = (int)caps[i].LogicalMax;
+            float mm = mm_per_logical_unit(&caps[i]);
+            if (mm > 0.0f) g_physical.mm_per_unit_x = mm;
             have_x = 1;
         } else if (u == USAGE_Y && !have_y) {
             g_logical.min_y = (int)caps[i].LogicalMin;
             g_logical.max_y = (int)caps[i].LogicalMax;
+            float mm = mm_per_logical_unit(&caps[i]);
+            if (mm > 0.0f) g_physical.mm_per_unit_y = mm;
             have_y = 1;
         }
     }
@@ -65,6 +74,45 @@ static void learn_logical_bounds(DeviceInfo *d)
     if (have_x && have_y) {
         g_logical.known = 1;
     }
+    if (g_physical.mm_per_unit_x > 0.0f && g_physical.mm_per_unit_y > 0.0f) {
+        g_physical.known = 1;
+    }
+    fprintf(stdout,
+            "[hid] bounds x:%d..%d y:%d..%d  physical: %.4f mm/unit X, "
+            "%.4f mm/unit Y (%s)\n",
+            g_logical.min_x, g_logical.max_x,
+            g_logical.min_y, g_logical.max_y,
+            g_physical.mm_per_unit_x, g_physical.mm_per_unit_y,
+            g_physical.known ? "from descriptor" : "unknown, will fall back");
+    fflush(stdout);
+}
+
+/* Decode HID Units / UnitsExp / Physical Min-Max into
+   millimeters-per-logical-unit. Returns 0.0 if the descriptor does
+   not expose usable physical info (we fall back to a sane default
+   in the caller). See HID 1.11 section 6.2.2.7. */
+static float mm_per_logical_unit(const HIDP_VALUE_CAPS *cap)
+{
+    if (cap->LogicalMax <= cap->LogicalMin) return 0.0f;
+    if (cap->PhysicalMax <= cap->PhysicalMin) return 0.0f;
+
+    /* Units byte 0 bits 0-3 = measurement system; bits 4-7 = length unit.
+       We want System=1 (SI linear) and Length=1 (cm). Anything else
+       we treat as unknown and fall back. */
+    ULONG units = cap->Units;
+    if ((units & 0x0F) != 0x01) return 0.0f;             /* not SI */
+    if (((units >> 4) & 0x0F) != 0x01) return 0.0f;      /* not cm */
+
+    /* UnitsExp is a 4-bit signed exponent (-8..7 encoded as 0..15). */
+    int exp = (int)(cap->UnitsExp & 0x0F);
+    if (exp & 0x08) exp -= 16;
+
+    /* millimeters per physical unit = (10^exp) cm * 10 mm/cm */
+    float mm_per_phys = powf(10.0f, (float)exp) * 10.0f;
+
+    float phys_range = (float)(cap->PhysicalMax - cap->PhysicalMin);
+    float log_range  = (float)(cap->LogicalMax  - cap->LogicalMin);
+    return (phys_range * mm_per_phys) / log_range;
 }
 
 static void expand_observed(int x, int y)
@@ -237,6 +285,8 @@ void latch_input_reset_observed(void)
     g_observed.min_x = g_observed.max_x = 0;
     g_observed.min_y = g_observed.max_y = 0;
 }
+
+LatchPhysical latch_input_physical(void) { return g_physical; }
 
 void latch_input_shutdown(void)
 {

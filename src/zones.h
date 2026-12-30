@@ -58,6 +58,18 @@ typedef enum {
 } LatchGridCell;
 
 const char   *latch_grid_name(LatchGridCell c);
+
+/* Legacy equal-thirds classifier (kept for reference and fallback). */
 LatchGridCell latch_grid_classify(int x, int y,
                                   int min_x, int max_x,
                                   int min_y, int max_y);
+
+/* Physical-mm classifier. Corner cells are `corner_mm` wide/tall on
+   every laptop, capped at 35%% of each dimension to keep a usable
+   center. If mm_per_unit_x/y are 0, falls back to equal thirds. */
+LatchGridCell latch_grid_classify_mm(int x, int y,
+                                     int min_x, int max_x,
+                                     int min_y, int max_y,
+                                     float mm_per_unit_x,
+                                     float mm_per_unit_y,
+                                     float corner_mm);

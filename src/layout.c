@@ -17,16 +17,16 @@ static const char *CELL_KEYS[9] = {
 
 LatchLayoutConfig latch_layout_defaults(void)
 {
-    LatchLayoutConfig c;
-    c.cells[0] = LATCH_ACTION_MEDIA_PREV;        /* TL */
-    c.cells[1] = LATCH_ACTION_MEDIA_PLAY_PAUSE;  /* T  */
-    c.cells[2] = LATCH_ACTION_MEDIA_NEXT;        /* TR */
-    c.cells[3] = LATCH_ACTION_VOLUME_DOWN;       /* L  */
-    c.cells[4] = LATCH_ACTION_VOLUME_MUTE;       /* C  */
-    c.cells[5] = LATCH_ACTION_VOLUME_UP;         /* R  */
-    c.cells[6] = LATCH_ACTION_BRIGHTNESS_DOWN;   /* BL */
-    c.cells[7] = LATCH_ACTION_TASK_VIEW;         /* B  */
-    c.cells[8] = LATCH_ACTION_BRIGHTNESS_UP;     /* BR */
+    LatchLayoutConfig c = { 0 };
+    c.cells[0] = LATCH_ACTION_MEDIA_PREV;
+    c.cells[1] = LATCH_ACTION_MEDIA_PLAY_PAUSE;
+    c.cells[2] = LATCH_ACTION_MEDIA_NEXT;
+    c.cells[3] = LATCH_ACTION_VOLUME_DOWN;
+    c.cells[4] = LATCH_ACTION_VOLUME_MUTE;
+    c.cells[5] = LATCH_ACTION_VOLUME_UP;
+    c.cells[6] = LATCH_ACTION_BRIGHTNESS_DOWN;
+    c.cells[7] = LATCH_ACTION_TASK_VIEW;
+    c.cells[8] = LATCH_ACTION_BRIGHTNESS_UP;
     return c;
 }
 
@@ -69,8 +69,14 @@ int latch_layout_load_file(const char *path, LatchLayoutConfig *out)
         int ci = cell_index_for(lhs);
         if (ci < 0) continue;
 
-        LatchActionId a = latch_action_from_key(rhs);
-        out->cells[ci] = a;
+        /* "keys:ctrl+shift+s" -> custom shortcut */
+        if (_strnicmp(rhs, "keys:", 5) == 0) {
+            out->cells[ci] = LATCH_ACTION_CUSTOM_SHORTCUT;
+            strncpy_s(out->custom_keys[ci], 64, rhs + 5, _TRUNCATE);
+        } else {
+            out->cells[ci] = latch_action_from_key(rhs);
+            out->custom_keys[ci][0] = 0;
+        }
     }
     fclose(f);
     return 1;
@@ -99,7 +105,11 @@ int latch_layout_save_file(const char *path, const LatchLayoutConfig *in)
         "\n");
 
     for (int i = 0; i < 9; ++i) {
-        fprintf(f, "%-2s = %s\n", CELL_KEYS[i], latch_action_key(in->cells[i]));
+        if (in->cells[i] == LATCH_ACTION_CUSTOM_SHORTCUT && in->custom_keys[i][0]) {
+            fprintf(f, "%-2s = keys:%s\n", CELL_KEYS[i], in->custom_keys[i]);
+        } else {
+            fprintf(f, "%-2s = %s\n", CELL_KEYS[i], latch_action_key(in->cells[i]));
+        }
     }
     fclose(f);
     return 1;

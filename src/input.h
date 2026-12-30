@@ -29,6 +29,16 @@ typedef struct {
     int known;        /* 0 until a device has been seen */
 } LatchBounds;
 
+/* Physical dimensions learned from the HID descriptor: how many
+   millimeters each logical unit represents. Zero means "unknown"
+   (descriptor missing or malformed); callers should fall back to a
+   sane default (~0.08 mm/unit, typical for Precision Touchpads). */
+typedef struct {
+    float mm_per_unit_x;
+    float mm_per_unit_y;
+    int   known;
+} LatchPhysical;
+
 typedef void (*LatchInputCallback)(const LatchContact *contacts,
                                    int count,
                                    int reported_contact_count,
@@ -48,3 +58,6 @@ LatchBounds latch_input_observed_bounds(void);
 
 /* Reset observed bounds (e.g. "re-calibrate"). */
 void latch_input_reset_observed(void);
+
+/* Physical scale of the device (mm per logical unit). */
+LatchPhysical latch_input_physical(void);

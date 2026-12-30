@@ -65,6 +65,7 @@ static void build_user_paths(void)
 /* ---------- tray icon ---------- */
 
 #define WM_LATCH_TRAY   (WM_APP + 1)
+#define WM_LATCH_CALIB  (WM_APP + 2)
 #define IDM_SETTINGS    1001
 #define IDM_AUTOSTART   1002
 #define IDM_QUIT        1003
@@ -72,6 +73,7 @@ static void build_user_paths(void)
 #define RUN_VALUE       L"Latch"
 
 static NOTIFYICONDATAW g_nid = { 0 };
+static HWND g_hwnd = NULL;
 
 static int autostart_enabled(void)
 {
@@ -240,11 +242,11 @@ static DWORD WINAPI layout_watcher(LPVOID arg)
             last_enabled = enow;
         }
 
-        /* Calibration trigger file: if present, delete it and ask
-           the UI thread to enter calibration on the next touch. */
+        /* Calibration trigger file: delete it and ask the main
+           thread to enter calibration immediately (no touch required). */
         if (file_mtime(TRIGGER_FILE) != 0) {
             DeleteFileA(TRIGGER_FILE);
-            InterlockedExchange(&g_calib_requested, 1);
+            if (g_hwnd) PostMessageW(g_hwnd, WM_LATCH_CALIB, 0, 0);
             printf("[trigger] calibration requested by settings UI\n");
             fflush(stdout);
         }
@@ -324,13 +326,6 @@ static void on_touch(const LatchContact *cs, int n, int reported, void *user)
     /* If disabled via the settings UI, do nothing. */
     if (!InterlockedCompareExchange(&g_enabled, 0, 0)) return;
 
-    /* Honor calibration trigger from settings UI the first time we see
-       a real touch after it was requested. */
-    if (InterlockedExchange(&g_calib_requested, 0) && !g_in_calib) {
-        enter_calibration();
-        return;
-    }
-
     if (g_in_calib) {
         if (latch_calib_feed(cs, n)) {
             write_calib_state_file();
@@ -360,9 +355,13 @@ static void on_touch(const LatchContact *cs, int n, int reported, void *user)
     if (g_press_live) return;
 
     /* Fresh touch-down: lock in the cell under the finger right now. */
-    LatchGridCell gc = latch_grid_classify(t->x, t->y,
-                                           g_bounds.min_x, g_bounds.max_x,
-                                           g_bounds.min_y, g_bounds.max_y);
+    LatchPhysical phys = latch_input_physical();
+    LatchGridCell gc = latch_grid_classify_mm(t->x, t->y,
+                                              g_bounds.min_x, g_bounds.max_x,
+                                              g_bounds.min_y, g_bounds.max_y,
+                                              phys.mm_per_unit_x,
+                                              phys.mm_per_unit_y,
+                                              20.0f);
     if (gc < 0 || gc > 8) return;
     g_press_live = 1;
 
@@ -372,6 +371,13 @@ static void on_touch(const LatchContact *cs, int n, int reported, void *user)
 
     if (act == LATCH_ACTION_NONE) {
         printf("  %s -> (none)\n", latch_grid_name(gc));
+    } else if (act == LATCH_ACTION_CUSTOM_SHORTCUT) {
+        EnterCriticalSection(&g_state_lock);
+        char spec[64];
+        strcpy_s(spec, sizeof(spec), g_layout.custom_keys[gc]);
+        LeaveCriticalSection(&g_state_lock);
+        printf("  %s -> keys:%s\n", latch_grid_name(gc), spec);
+        latch_action_fire_shortcut(spec);
     } else {
         printf("  %s -> %s\n", latch_grid_name(gc), latch_action_name(act));
         latch_action_fire(act);
@@ -385,6 +391,10 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg,
     switch (msg) {
         case WM_INPUT:
             latch_input_handle_wm_input((HRAWINPUT)lParam);
+            return 0;
+
+        case WM_LATCH_CALIB:
+            if (!g_in_calib) enter_calibration();
             return 0;
 
         case WM_LATCH_TRAY:
@@ -451,6 +461,7 @@ int main(void)
         return 1;
     }
 
+    g_hwnd = hwnd;
     add_tray_icon(hwnd);
 
     int first_run = 0;

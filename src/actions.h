@@ -32,6 +32,7 @@ typedef enum {
     LATCH_ACTION_PASTE,
     LATCH_ACTION_CUT,
 
+    LATCH_ACTION_CUSTOM_SHORTCUT,   /* fires a user-defined key combo */
     LATCH_ACTION__COUNT
 } LatchActionId;
 

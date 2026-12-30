@@ -152,6 +152,7 @@ export function App() {
             cells={layout.cells}
             actions={layout.actions}
             onChange={updateCell}
+            calib={calib}
           />
         ) : (
           <div className="empty">Loading&hellip;</div>
@@ -256,9 +257,10 @@ interface BindingsPanelProps {
   cells: ActionKey[];
   actions: ActionDef[];
   onChange: (idx: number, next: ActionKey) => void;
+  calib: Calibration | null;
 }
 
-function BindingsPanel({ cells, actions, onChange }: BindingsPanelProps) {
+function BindingsPanel({ cells, actions, onChange, calib }: BindingsPanelProps) {
   // group actions for optgroups
   const groups: Record<string, ActionDef[]> = {};
   const order: string[] = [];
@@ -276,7 +278,7 @@ function BindingsPanel({ cells, actions, onChange }: BindingsPanelProps) {
 
   return (
     <div className="bindings">
-      <SmallTrackpad highlights={cells} />
+      <SmallTrackpad highlights={cells} calib={calib} />
       <div className="dropdown-list">
         {CELL_META.map((cell, i) => {
           const current = cells[i];
@@ -319,9 +321,12 @@ function BindingsPanel({ cells, actions, onChange }: BindingsPanelProps) {
 
 /* ---------- small trackpad preview (left side of bindings) ---------- */
 
-function SmallTrackpad({ highlights: _ }: { highlights: ActionKey[] }) {
+function SmallTrackpad({ highlights: _, calib }: { highlights: ActionKey[]; calib: Calibration | null }) {
   const w = 220;
-  const h = 130;
+  const aspect = calib && calib.known && (calib.max_y - calib.min_y) > 0
+    ? (calib.max_x - calib.min_x) / (calib.max_y - calib.min_y)
+    : 1.7;
+  const h = Math.round(w / aspect);
   const cw = w / 3;
   const ch = h / 3;
   return (

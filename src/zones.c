@@ -93,3 +93,44 @@ LatchGridCell latch_grid_classify(int x, int y,
     int row = (ny < 1.0f / 3.0f) ? 0 : (ny < 2.0f / 3.0f ? 1 : 2);
     return (LatchGridCell)(row * 3 + col);
 }
+
+
+LatchGridCell latch_grid_classify_mm(int x, int y,
+                                     int min_x, int max_x,
+                                     int min_y, int max_y,
+                                     float mm_per_unit_x,
+                                     float mm_per_unit_y,
+                                     float corner_mm)
+{
+    if (max_x - min_x <= 0 || max_y - min_y <= 0) return LATCH_GRID_NONE;
+
+    /* Fall back to equal thirds if we don't have physical-dimension
+       info for this device. */
+    if (mm_per_unit_x <= 0.0f || mm_per_unit_y <= 0.0f) {
+        return latch_grid_classify(x, y, min_x, max_x, min_y, max_y);
+    }
+
+    float range_x = (float)(max_x - min_x);
+    float range_y = (float)(max_y - min_y);
+    float w_mm    = range_x * mm_per_unit_x;
+    float h_mm    = range_y * mm_per_unit_y;
+
+    /* Cap corner at 35%% of each dimension so there's always a
+       meaningful center on tiny trackpads. */
+    float cx_mm = corner_mm;
+    float cy_mm = corner_mm;
+    if (cx_mm > w_mm * 0.35f) cx_mm = w_mm * 0.35f;
+    if (cy_mm > h_mm * 0.35f) cy_mm = h_mm * 0.35f;
+
+    float cx_frac = cx_mm / w_mm;
+    float cy_frac = cy_mm / h_mm;
+
+    float nx = ((float)(x - min_x)) / range_x;
+    float ny = ((float)(y - min_y)) / range_y;
+    if (nx < 0.0f) nx = 0.0f; else if (nx > 1.0f) nx = 1.0f;
+    if (ny < 0.0f) ny = 0.0f; else if (ny > 1.0f) ny = 1.0f;
+
+    int col = (nx < cx_frac) ? 0 : (nx > (1.0f - cx_frac) ? 2 : 1);
+    int row = (ny < cy_frac) ? 0 : (ny > (1.0f - cy_frac) ? 2 : 1);
+    return (LatchGridCell)(row * 3 + col);
+}
