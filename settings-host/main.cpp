@@ -374,22 +374,42 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
         /* Load the built React UI via file://.
            We MUST navigate (not set_html) because Vite's bundle uses
-           <script type="module">, which only works with a real origin. */
-        std::string html_rel = path_join(g_exe_dir, "..\\settings-ui\\dist\\index.html");
-        char abs_path[MAX_PATH];
-        if (GetFullPathNameA(html_rel.c_str(), MAX_PATH, abs_path, nullptr) == 0) {
-            MessageBoxA(nullptr, "Could not resolve settings-ui path.", "Latch Settings", MB_ICONERROR);
-            return 1;
-        }
-        {
-            std::ifstream probe(abs_path, std::ios::binary);
-            if (!probe.is_open()) {
-                std::string msg = "Settings UI not found.\n\nExpected at:\n";
-                msg += abs_path;
-                msg += "\n\nRun \"npm run build\" in settings-ui first.";
-                MessageBoxA(nullptr, msg.c_str(), "Latch Settings", MB_ICONERROR);
-                return 1;
+           <script type="module">, which only works with a real origin.
+
+           Try two layouts:
+             1. Installed:  <app>\\settings-ui\\dist\\index.html
+             2. Dev tree:   <app>\\..\\settings-ui\\dist\\index.html */
+        const char* candidates[] = {
+            "settings-ui\\dist\\index.html",
+            "..\\settings-ui\\dist\\index.html",
+        };
+        char abs_path[MAX_PATH] = {0};
+        bool found = false;
+        for (const char* c : candidates) {
+            std::string joined = path_join(g_exe_dir, c);
+            char tmp[MAX_PATH];
+            if (GetFullPathNameA(joined.c_str(), MAX_PATH, tmp, nullptr) == 0) continue;
+            std::ifstream probe(tmp, std::ios::binary);
+            if (probe.is_open()) {
+                strcpy_s(abs_path, MAX_PATH, tmp);
+                found = true;
+                break;
             }
+        }
+        if (!found) {
+            std::string msg = "Settings UI files are missing.\n\n";
+            msg += "Looked for:\n";
+            for (const char* c : candidates) {
+                std::string joined = path_join(g_exe_dir, c);
+                char tmp[MAX_PATH] = {0};
+                GetFullPathNameA(joined.c_str(), MAX_PATH, tmp, nullptr);
+                msg += "  "; msg += tmp; msg += "\n";
+            }
+            msg += "\nIf you're building from source, run \"npm run build\" ";
+            msg += "in settings-ui. If you installed Latch, the installer is broken; ";
+            msg += "please re-install.";
+            MessageBoxA(nullptr, msg.c_str(), "Latch Settings", MB_ICONERROR);
+            return 1;
         }
         std::string url = "file:///";
         url += abs_path;  /* already absolute */
