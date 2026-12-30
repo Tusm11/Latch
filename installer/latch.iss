@@ -42,10 +42,10 @@ Source: "..\settings-host\latch-settings.exe"; DestDir: "{app}";                
 Source: "..\settings-ui\dist\*";               DestDir: "{app}\settings-ui\dist"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Latch";                   Filename: "{app}\latch.exe"
-Name: "{group}\Latch Settings";          Filename: "{app}\latch-settings.exe"
+Name: "{group}\Latch";                   Filename: "{app}\latch.exe"; WorkingDir: "{app}"
+Name: "{group}\Latch Settings";          Filename: "{app}\latch-settings.exe"; WorkingDir: "{app}"
 Name: "{group}\Uninstall Latch";         Filename: "{uninstallexe}"
-Name: "{autodesktop}\Latch";             Filename: "{app}\latch.exe"; Tasks: desktopicon
+Name: "{autodesktop}\Latch";             Filename: "{app}\latch.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Registry]
 ; Install path (used by the uninstaller and could be read by helpers).
@@ -54,8 +54,8 @@ Root: HKLM; Subkey: "Software\Latch"; ValueType: string; ValueName: "InstallPath
 [Run]
 ; Launch latch.exe silently right after install so the tray icon
 ; appears without the user having to find Start Menu.
-Filename: "{app}\latch.exe"; Description: "Start Latch now"; Flags: postinstall nowait skipifsilent
-Filename: "{app}\latch-settings.exe"; Description: "Open Latch Settings"; Flags: postinstall nowait skipifsilent unchecked
+Filename: "{app}\latch.exe"; WorkingDir: "{app}"; Description: "Start Latch now"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\latch-settings.exe"; WorkingDir: "{app}"; Description: "Open Latch Settings"; Flags: postinstall nowait skipifsilent unchecked
 
 [UninstallRun]
 Filename: "taskkill.exe"; Parameters: "/F /IM latch.exe";          Flags: runhidden; RunOnceId: "KillLatch"

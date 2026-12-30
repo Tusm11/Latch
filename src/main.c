@@ -385,6 +385,31 @@ static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg,
 
 int main(void)
 {
+    /* Anchor the current working directory to the exe's folder so that
+       config files (latch_layout.cfg, latch_calibration.cfg, latch.log,
+       etc.) are always read and written next to latch.exe, no matter
+       which launcher started us (Start Menu, installer post-install,
+       Task Scheduler, etc.). */
+    {
+        wchar_t exedir[MAX_PATH];
+        if (GetModuleFileNameW(NULL, exedir, MAX_PATH) > 0) {
+            PathRemoveFileSpecW(exedir);
+            SetCurrentDirectoryW(exedir);
+        }
+    }
+
+    /* Single-instance check. If another latch.exe is already running
+       (likely from Start Menu / auto-start), just open the settings
+       window for the user and exit. This makes "click Latch in Start
+       Menu" always do something visible instead of silently spawning
+       a duplicate tray icon. */
+    HANDLE instance_mutex = CreateMutexW(NULL, FALSE, L"LatchSingleInstance_v1");
+    if (instance_mutex && GetLastError() == ERROR_ALREADY_EXISTS) {
+        launch_settings(NULL);
+        CloseHandle(instance_mutex);
+        return 0;
+    }
+
     /* Windowless build: redirect stdout/stderr to a log file so debug
        prints are still captured. */
     FILE *lf = NULL;
